@@ -32,3 +32,16 @@ export async function deleteSender(id) {
   const res = await api.delete(`/senders/${id}`);
   return res.data;
 }
+
+// ── NEW: admin fee settlement ──────────────────────────────────────
+export async function markSenderFeePaid(id, reference, method = 'manual') {
+  const res = await api.patch(`/senders/client-review/${id}/payment`, {
+    reference,
+    method,
+  });
+  return res.data;
+}
+export async function waiveSenderFee(id, reason) {
+  const res = await api.patch(`/senders/client-review/${id}/waive`, { reason });
+  return res.data;
+}

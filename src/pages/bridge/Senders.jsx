@@ -7,6 +7,8 @@ import {
   rejectSender,
   setDefaultSender,
   deleteSender,
+  markSenderFeePaid,   // ── NEW
+  waiveSenderFee,      // ── NEW
 } from '../../services/bridge/senders';
 import {
   listClientSendersForReview,
@@ -25,12 +27,31 @@ import PageHeader from '../../components/bridge/ui/PageHeader';
 import { formatDate } from '../../utils/bridge/formatDate';
 import { HiPlus, HiPencil, HiTrash, HiCheck, HiX, HiStar } from 'react-icons/hi';
 
+// ─────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────
+
 const senderChannels = (s) => {
   const ch = Array.isArray(s?.channels) && s.channels.length > 0 ? s.channels : ['email'];
   return ch;
 };
 const hasSmsChannel = (s) => senderChannels(s).includes('sms');
 const hasEmailChannel = (s) => senderChannels(s).includes('email');
+
+const paymentStatusOf = (s) => s?.paymentStatus || 'not_required';
+
+const formatMoney = (amount, currency) => {
+  if (amount == null) return '—';
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: currency || 'KES',
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency || ''} ${amount}`.trim();
+  }
+};
 
 function ChannelBadges({ sender }) {
   const ch = senderChannels(sender);
@@ -45,6 +66,19 @@ function ChannelBadges({ sender }) {
       )}
     </div>
   );
+}
+
+function PaymentBadge({ status }) {
+  const map = {
+    not_required: { variant: 'default', label: '—' },
+    pending: { variant: 'warning', label: 'Fee pending' },
+    paid: { variant: 'success', label: 'Fee paid' },
+    waived: { variant: 'indigo', label: 'Fee waived' },
+    refunded: { variant: 'default', label: 'Fee refunded' },
+  };
+  const cfg = map[status] || map.not_required;
+  if (status === 'not_required') return null;
+  return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
 }
 
 function ChannelCheckboxes({ value, onChange, disabled }) {
@@ -89,6 +123,10 @@ function ChannelCheckboxes({ value, onChange, disabled }) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────
+// Page
+// ─────────────────────────────────────────────────────────────────────
+
 export default function Senders() {
   const [grouped, setGrouped] = useState({ verified: [], pending: [], rejected: [] });
   const [defaultSender, setDefaultSender] = useState(null);
@@ -121,6 +159,15 @@ export default function Senders() {
     open: false, sender: null, reason: '', loading: false,
   });
 
+  // ── NEW: fee settlement modals ────────────────────────────────────
+  const [feePayModal, setFeePayModal] = useState({
+    open: false, sender: null, reference: '', method: 'manual', loading: false,
+  });
+  const [feeWaiveModal, setFeeWaiveModal] = useState({
+    open: false, sender: null, reason: '', loading: false,
+  });
+  // ──────────────────────────────────────────────────────────────────
+
   const refreshPlatform = async () => {
     setLoading(true);
     try {
@@ -151,6 +198,7 @@ export default function Senders() {
 
   useEffect(() => { refresh(); }, []);
 
+  // ── Platform sender handlers (unchanged) ──────────────────────────
   const openAdd = () => {
     setAddModal({
       open: true, loading: false,
@@ -285,6 +333,7 @@ export default function Senders() {
     }
   };
 
+  // ── Client sender approval (now gates on fee) ─────────────────────
   const openClientApprove = (sender) => setClientApproveModal({
     open: true, sender, confirmedAt: false, loading: false,
   });
@@ -320,10 +369,50 @@ export default function Senders() {
     }
   };
 
+  // ── NEW: fee settlement handlers ──────────────────────────────────
+  const openFeePay = (sender) => setFeePayModal({
+    open: true, sender, reference: '', method: 'manual', loading: false,
+  });
+
+  const submitFeePay = async () => {
+    if (!feePayModal.reference.trim()) return;
+    setFeePayModal((s) => ({ ...s, loading: true }));
+    try {
+      await markSenderFeePaid(
+        feePayModal.sender._id,
+        feePayModal.reference.trim(),
+        feePayModal.method,
+      );
+      setFeePayModal({ open: false, sender: null, reference: '', method: 'manual', loading: false });
+      await refreshClientReviews();
+    } catch (err) {
+      alert(err.response?.data?.error || err.message);
+      setFeePayModal((s) => ({ ...s, loading: false }));
+    }
+  };
+
+  const openFeeWaive = (sender) => setFeeWaiveModal({
+    open: true, sender, reason: '', loading: false,
+  });
+
+  const submitFeeWaive = async () => {
+    setFeeWaiveModal((s) => ({ ...s, loading: true }));
+    try {
+      await waiveSenderFee(feeWaiveModal.sender._id, feeWaiveModal.reason.trim() || undefined);
+      setFeeWaiveModal({ open: false, sender: null, reason: '', loading: false });
+      await refreshClientReviews();
+    } catch (err) {
+      alert(err.response?.data?.error || err.message);
+      setFeeWaiveModal((s) => ({ ...s, loading: false }));
+    }
+  };
+  // ──────────────────────────────────────────────────────────────────
+
   if (loading) {
     return <div className="flex justify-center py-10"><Spinner size="lg" /></div>;
   }
 
+  // ── Platform verified table (unchanged) ───────────────────────────
   const verifiedColumns = [
     {
       key: 'name',
@@ -384,7 +473,7 @@ export default function Senders() {
     <div className="space-y-6">
       <PageHeader title="Senders" description="Platform pool and customer submissions" />
 
-      {/* Customer submissions */}
+      {/* ── Customer submissions ──────────────────────────────────── */}
       <Card>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -408,50 +497,92 @@ export default function Senders() {
           </p>
         ) : (
           <div className="space-y-3">
-            {clientPending.map((s) => (
-              <div key={s._id} className="p-4 bg-[var(--bg-secondary)] rounded-lg space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
-                      <Badge variant="warning">Pending</Badge>
-                      <ChannelBadges sender={s} />
-                    </div>
-                    <p className="text-sm font-mono text-[var(--text-secondary)] break-all">{s.email}</p>
+            {clientPending.map((s) => {
+              const ch = senderChannels(s);
+              const isSms = ch.includes('sms');
+              const payStatus = paymentStatusOf(s);
+              const feeUnpaid = isSms && !['paid', 'waived'].includes(payStatus);
+              return (
+                <div key={s._id} className="p-4 bg-[var(--bg-secondary)] rounded-lg space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
+                        <Badge variant="warning">Pending</Badge>
+                        <ChannelBadges sender={s} />
+                        {isSms && <PaymentBadge status={payStatus} />}
+                      </div>
 
-                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-[var(--text-muted)]">
-                      <p>
-                        <span className="text-[var(--text-secondary)]">Organization:</span>{' '}
-                        {s.organizationId?.name || '—'}
-                      </p>
-                      <p>
-                        <span className="text-[var(--text-secondary)]">Submitted by:</span>{' '}
-                        {s.userId?.name || s.userId?.email || '—'}
-                      </p>
-                      <p>
-                        <span className="text-[var(--text-secondary)]">Submitted:</span>{' '}
-                        {formatDate(s.reviewSubmittedAt || s.createdAt)}
-                      </p>
-                      {s.domain && (
-                        <p>
-                          <span className="text-[var(--text-secondary)]">Domain:</span>{' '}
-                          <span className="font-mono">{s.domain}</span>
+                      {isSms && s.senderId ? (
+                        <p className="text-sm font-mono text-[var(--text-secondary)] break-all">
+                          {s.senderId}
+                        </p>
+                      ) : (
+                        <p className="text-sm font-mono text-[var(--text-secondary)] break-all">
+                          {s.email}
                         </p>
                       )}
+
+                      <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-[var(--text-muted)]">
+                        <p>
+                          <span className="text-[var(--text-secondary)]">Organization:</span>{' '}
+                          {s.organizationId?.name || '—'}
+                        </p>
+                        <p>
+                          <span className="text-[var(--text-secondary)]">Submitted by:</span>{' '}
+                          {s.userId?.name || s.userId?.email || '—'}
+                        </p>
+                        <p>
+                          <span className="text-[var(--text-secondary)]">Submitted:</span>{' '}
+                          {formatDate(s.reviewSubmittedAt || s.createdAt)}
+                        </p>
+                        {isSms && s.applicationFee != null && (
+                          <p>
+                            <span className="text-[var(--text-secondary)]">Fee:</span>{' '}
+                            {formatMoney(s.applicationFee, s.feeCurrency)}
+                          </p>
+                        )}
+                        {s.domain && !isSms && (
+                          <p>
+                            <span className="text-[var(--text-secondary)]">Domain:</span>{' '}
+                            <span className="font-mono">{s.domain}</span>
+                          </p>
+                        )}
+                      </div>
+
+                      {feeUnpaid && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className="text-xs text-amber-700 dark:text-amber-300">
+                            Fee not settled — approval is blocked until paid or waived.
+                          </span>
+                          <Button size="sm" variant="secondary" onClick={() => openFeePay(s)}>
+                            Mark paid
+                          </Button>
+                          <Button size="sm" variant="secondary" onClick={() => openFeeWaive(s)}>
+                            Waive
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex gap-1 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="success"
+                        onClick={() => openClientApprove(s)}
+                        disabled={feeUnpaid}
+                        title={feeUnpaid ? 'Fee must be paid or waived first' : undefined}
+                      >
+                        <HiCheck className="w-4 h-4" /> Approve
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => openClientReject(s)}>
+                        <HiX className="w-4 h-4" /> Reject
+                      </Button>
                     </div>
                   </div>
-
-                  <div className="flex gap-1 shrink-0">
-                    <Button size="sm" variant="success" onClick={() => openClientApprove(s)}>
-                      <HiCheck className="w-4 h-4" /> Approve
-                    </Button>
-                    <Button size="sm" variant="danger" onClick={() => openClientReject(s)}>
-                      <HiX className="w-4 h-4" /> Reject
-                    </Button>
-                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -479,35 +610,43 @@ export default function Senders() {
               {clientRejected.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">No rejected senders.</p>
               ) : (
-                clientRejected.map((s) => (
-                  <div key={s._id} className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
-                      <Badge variant="danger">Rejected</Badge>
-                      <ChannelBadges sender={s} />
+                clientRejected.map((s) => {
+                  const isSms = senderChannels(s).includes('sms');
+                  const payStatus = paymentStatusOf(s);
+                  return (
+                    <div key={s._id} className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
+                        <Badge variant="danger">Rejected</Badge>
+                        <ChannelBadges sender={s} />
+                        {isSms && <PaymentBadge status={payStatus} />}
+                      </div>
+                      <p className="text-xs font-mono text-[var(--text-secondary)] break-all">
+                        {isSms && s.senderId ? s.senderId : s.email}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        {s.organizationId?.name || '—'}
+                        {s.userId?.name || s.userId?.email
+                          ? ` · ${s.userId?.name || s.userId?.email}`
+                          : ''}
+                      </p>
+                      {s.rejectionReason && (
+                        <p className="text-xs text-red-600 mt-1">Reason: {s.rejectionReason}</p>
+                      )}
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        Rejected {s.rejectedAt ? formatDate(s.rejectedAt) : '—'}
+                        {isSms && payStatus === 'refunded' ? ' · Fee refunded' : ''}
+                      </p>
                     </div>
-                    <p className="text-xs font-mono text-[var(--text-secondary)] break-all">{s.email}</p>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      {s.organizationId?.name || '—'}
-                      {s.userId?.name || s.userId?.email
-                        ? ` · ${s.userId?.name || s.userId?.email}`
-                        : ''}
-                    </p>
-                    {s.rejectionReason && (
-                      <p className="text-xs text-red-600 mt-1">Reason: {s.rejectionReason}</p>
-                    )}
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      Rejected {s.rejectedAt ? formatDate(s.rejectedAt) : '—'}
-                    </p>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
         </div>
       </Card>
 
-      {/* Default card */}
+      {/* ── Default card ──────────────────────────────────────────── */}
       <Card>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
@@ -534,7 +673,7 @@ export default function Senders() {
         </div>
       </Card>
 
-      {/* Verified table */}
+      {/* ── Verified table (unchanged) ────────────────────────────── */}
       <Card>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -554,7 +693,7 @@ export default function Senders() {
         />
       </Card>
 
-      {/* Pending platform senders */}
+      {/* ── Pending platform senders (unchanged) ─────────────────── */}
       <Card>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -604,7 +743,7 @@ export default function Senders() {
         )}
       </Card>
 
-      {/* Rejected platform senders */}
+      {/* ── Rejected platform senders (unchanged) ────────────────── */}
       <Card>
         <button
           onClick={() => setShowRejected(!showRejected)}
@@ -649,7 +788,7 @@ export default function Senders() {
         )}
       </Card>
 
-      {/* Add modal */}
+      {/* ═══ ADD MODAL (unchanged) ═════════════════════════════════ */}
       <Modal open={addModal.open} onClose={() => setAddModal((s) => ({ ...s, open: false }))} title="Add platform sender" size="md">
         <div className="space-y-4">
           <Input
@@ -703,7 +842,7 @@ export default function Senders() {
         </div>
       </Modal>
 
-      {/* Edit modal */}
+      {/* ═══ EDIT MODAL (unchanged) ════════════════════════════════ */}
       <Modal open={editModal.open} onClose={() => setEditModal((s) => ({ ...s, open: false }))} title="Edit sender" size="md">
         <div className="space-y-4">
           {editModal.sender && (
@@ -746,7 +885,7 @@ export default function Senders() {
         </div>
       </Modal>
 
-      {/* Approve platform sender */}
+      {/* ═══ APPROVE PLATFORM SENDER (unchanged) ═══════════════════ */}
       <Modal open={approveModal.open} onClose={() => setApproveModal((s) => ({ ...s, open: false }))} title="Approve platform sender" size="md">
         {approveModal.sender && (
           <div className="space-y-4">
@@ -804,7 +943,7 @@ export default function Senders() {
         )}
       </Modal>
 
-      {/* Reject modal */}
+      {/* ═══ REJECT PLATFORM SENDER (unchanged) ════════════════════ */}
       <Modal open={rejectModal.open} onClose={() => setRejectModal((s) => ({ ...s, open: false }))} title="Reject platform sender" size="md">
         {rejectModal.sender && (
           <div className="space-y-4">
@@ -839,7 +978,7 @@ export default function Senders() {
         )}
       </Modal>
 
-      {/* Delete modal */}
+      {/* ═══ DELETE MODAL (unchanged) ══════════════════════════════ */}
       <Modal open={deleteModal.open} onClose={() => setDeleteModal((s) => ({ ...s, open: false }))} title="Delete sender" size="md">
         {deleteModal.sender && (
           <div className="space-y-4">
@@ -865,115 +1004,283 @@ export default function Senders() {
         )}
       </Modal>
 
-      {/* Approve customer submission */}
+      {/* ═══ APPROVE CUSTOMER SUBMISSION (gated on fee) ════════════ */}
       <Modal
         open={clientApproveModal.open}
         onClose={() => setClientApproveModal({ open: false, sender: null, confirmedAt: false, loading: false })}
         title="Approve customer sender"
         size="md"
       >
-        {clientApproveModal.sender && (
-          <div className="space-y-4">
-            <div className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-medium text-[var(--text-primary)]">{clientApproveModal.sender.name}</p>
-                <ChannelBadges sender={clientApproveModal.sender} />
-              </div>
-              <p className="text-xs font-mono text-[var(--text-secondary)] break-all">{clientApproveModal.sender.email}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                {clientApproveModal.sender.organizationId?.name || '—'}
-                {clientApproveModal.sender.userId?.name
-                  ? ` · ${clientApproveModal.sender.userId.name}`
-                  : clientApproveModal.sender.userId?.email
-                    ? ` · ${clientApproveModal.sender.userId.email}`
-                    : ''}
-              </p>
-            </div>
-
-            <p className="text-sm text-[var(--text-secondary)]">
-              Approving enables this address for the customer immediately. It will <strong>not</strong> be shared with other organizations.
-            </p>
-
-            {hasSmsChannel(clientApproveModal.sender) && (
-              <>
-                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-800 dark:text-blue-200">
-                  This sender includes SMS. Register the Sender ID in Africa's Talking and wait for AT approval before enabling.
+        {clientApproveModal.sender && (() => {
+          const s = clientApproveModal.sender;
+          const isSms = hasSmsChannel(s);
+          const payStatus = paymentStatusOf(s);
+          const feeSettled = !isSms || ['paid', 'waived'].includes(payStatus);
+          return (
+            <div className="space-y-4">
+              <div className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
+                  <ChannelBadges sender={s} />
+                  {isSms && <PaymentBadge status={payStatus} />}
                 </div>
-                <Toggle
-                  label="I've registered this sender in Africa's Talking"
-                  checked={clientApproveModal.confirmedAt}
-                  onChange={(v) => setClientApproveModal((s) => ({ ...s, confirmedAt: v }))}
-                />
-              </>
-            )}
+                <p className="text-xs font-mono text-[var(--text-secondary)] break-all">
+                  {isSms && s.senderId ? s.senderId : s.email}
+                </p>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  {s.organizationId?.name || '—'}
+                  {s.userId?.name
+                    ? ` · ${s.userId.name}`
+                    : s.userId?.email
+                      ? ` · ${s.userId.email}`
+                      : ''}
+                </p>
+                {isSms && s.applicationFee != null && (
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Fee: {formatMoney(s.applicationFee, s.feeCurrency)}
+                  </p>
+                )}
+              </div>
 
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setClientApproveModal({ open: false, sender: null, confirmedAt: false, loading: false })}>
-                Cancel
-              </Button>
-              <Button
-                variant="success"
-                onClick={submitClientApprove}
-                loading={clientApproveModal.loading}
-                disabled={hasSmsChannel(clientApproveModal.sender) && !clientApproveModal.confirmedAt}
-              >
-                Approve
-              </Button>
+              {isSms && !feeSettled && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+                  The registration fee must be paid or waived before this sender can be approved.
+                  Close this dialog and use <strong>Mark paid</strong> or <strong>Waive</strong>.
+                </div>
+              )}
+
+              <p className="text-sm text-[var(--text-secondary)]">
+                Approving enables this address for the customer immediately. It will <strong>not</strong> be shared with other organizations.
+              </p>
+
+              {isSms && feeSettled && (
+                <>
+                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-800 dark:text-blue-200">
+                    This sender includes SMS. Register the Sender ID in Africa's Talking and wait for AT approval before enabling.
+                  </div>
+                  <Toggle
+                    label="I've registered this sender in Africa's Talking"
+                    checked={clientApproveModal.confirmedAt}
+                    onChange={(v) => setClientApproveModal((s) => ({ ...s, confirmedAt: v }))}
+                  />
+                </>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setClientApproveModal({ open: false, sender: null, confirmedAt: false, loading: false })}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="success"
+                  onClick={submitClientApprove}
+                  loading={clientApproveModal.loading}
+                  disabled={!feeSettled || (isSms && !clientApproveModal.confirmedAt)}
+                >
+                  Approve
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </Modal>
 
-      {/* Reject customer submission */}
+      {/* ═══ REJECT CUSTOMER SUBMISSION (warns on refund) ══════════ */}
       <Modal
         open={clientRejectModal.open}
         onClose={() => setClientRejectModal({ open: false, sender: null, reason: '', loading: false })}
         title="Reject customer sender"
         size="md"
       >
-        {clientRejectModal.sender && (
+        {clientRejectModal.sender && (() => {
+          const s = clientRejectModal.sender;
+          const isSms = hasSmsChannel(s);
+          const payStatus = paymentStatusOf(s);
+          const willRefund = isSms && payStatus === 'paid';
+          return (
+            <div className="space-y-4">
+              <div className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-medium text-[var(--text-primary)]">{s.name}</p>
+                  <ChannelBadges sender={s} />
+                  {isSms && <PaymentBadge status={payStatus} />}
+                </div>
+                <p className="text-xs font-mono text-[var(--text-secondary)] break-all">
+                  {isSms && s.senderId ? s.senderId : s.email}
+                </p>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  {s.organizationId?.name || '—'}
+                  {s.userId?.name
+                    ? ` · ${s.userId.name}`
+                    : s.userId?.email
+                      ? ` · ${s.userId.email}`
+                      : ''}
+                </p>
+                {isSms && s.applicationFee != null && (
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Fee: {formatMoney(s.applicationFee, s.feeCurrency)}
+                  </p>
+                )}
+              </div>
+
+              {willRefund && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+                  This sender's registration fee has been paid. Rejecting will trigger an automatic refund of{' '}
+                  <strong>{formatMoney(s.applicationFee, s.feeCurrency)}</strong>.
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
+                  Reason for rejection (required)
+                </label>
+                <textarea
+                  value={clientRejectModal.reason}
+                  onChange={(e) => setClientRejectModal((s) => ({ ...s, reason: e.target.value }))}
+                  rows={3}
+                  placeholder="e.g. Please verify the sending domain in your Brevo account first, or Sender ID was rejected by AT"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] text-sm focus:ring-2 focus:ring-indigo-500 resize-y"
+                />
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  The customer will see this reason in their dashboard.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setClientRejectModal({ open: false, sender: null, reason: '', loading: false })}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={submitClientReject}
+                  loading={clientRejectModal.loading}
+                  disabled={!clientRejectModal.reason.trim()}
+                >
+                  Reject{willRefund ? ' & refund' : ''}
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
+
+      {/* ═══ NEW: MARK FEE PAID MODAL ══════════════════════════════ */}
+      <Modal
+        open={feePayModal.open}
+        onClose={() => setFeePayModal({ open: false, sender: null, reference: '', method: 'manual', loading: false })}
+        title="Mark registration fee paid"
+        size="md"
+      >
+        {feePayModal.sender && (
           <div className="space-y-4">
             <div className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-medium text-[var(--text-primary)]">{clientRejectModal.sender.name}</p>
-                <ChannelBadges sender={clientRejectModal.sender} />
+                <p className="font-medium text-[var(--text-primary)]">{feePayModal.sender.name}</p>
+                <ChannelBadges sender={feePayModal.sender} />
               </div>
-              <p className="text-xs font-mono text-[var(--text-secondary)] break-all">{clientRejectModal.sender.email}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                {clientRejectModal.sender.organizationId?.name || '—'}
-                {clientRejectModal.sender.userId?.name
-                  ? ` · ${clientRejectModal.sender.userId.name}`
-                  : clientRejectModal.sender.userId?.email
-                    ? ` · ${clientRejectModal.sender.userId.email}`
-                    : ''}
+              <p className="text-xs font-mono text-[var(--text-secondary)] break-all">
+                {feePayModal.sender.senderId || feePayModal.sender.email}
+              </p>
+              <p className="text-sm text-[var(--text-primary)] mt-2 font-semibold">
+                {formatMoney(feePayModal.sender.applicationFee, feePayModal.sender.feeCurrency)}
               </p>
             </div>
+
+            <p className="text-xs text-[var(--text-muted)]">
+              Use this when the customer has already paid out-of-band (bank transfer, cash, or a direct M-Pesa
+              payment that didn't come through the app). The sender will advance to review automatically.
+            </p>
+
+            <Input
+              label="Payment reference"
+              value={feePayModal.reference}
+              onChange={(e) => setFeePayModal((s) => ({ ...s, reference: e.target.value }))}
+              placeholder="e.g. M-Pesa receipt number or bank ref"
+            />
+
+            <div>
+              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Method</label>
+              <select
+                value={feePayModal.method}
+                onChange={(e) => setFeePayModal((s) => ({ ...s, method: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] text-sm"
+              >
+                <option value="manual">Manual / cash</option>
+                <option value="mpesa">M-Pesa (offline)</option>
+                <option value="bank_transfer">Bank transfer</option>
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setFeePayModal({ open: false, sender: null, reference: '', method: 'manual', loading: false })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="success"
+                onClick={submitFeePay}
+                loading={feePayModal.loading}
+                disabled={!feePayModal.reference.trim()}
+              >
+                Mark paid
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ═══ NEW: WAIVE FEE MODAL ══════════════════════════════════ */}
+      <Modal
+        open={feeWaiveModal.open}
+        onClose={() => setFeeWaiveModal({ open: false, sender: null, reason: '', loading: false })}
+        title="Waive registration fee"
+        size="md"
+      >
+        {feeWaiveModal.sender && (
+          <div className="space-y-4">
+            <div className="p-3 bg-[var(--bg-secondary)] rounded-lg text-sm">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-medium text-[var(--text-primary)]">{feeWaiveModal.sender.name}</p>
+                <ChannelBadges sender={feeWaiveModal.sender} />
+              </div>
+              <p className="text-xs font-mono text-[var(--text-secondary)] break-all">
+                {feeWaiveModal.sender.senderId || feeWaiveModal.sender.email}
+              </p>
+              <p className="text-sm text-[var(--text-primary)] mt-2 font-semibold">
+                {formatMoney(feeWaiveModal.sender.applicationFee, feeWaiveModal.sender.feeCurrency)}
+              </p>
+            </div>
+
+            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+              Waiving means no money is collected. Use only for internal accounts, partners, or comped customers.
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
-                Reason for rejection (required)
+                Reason (optional but recommended)
               </label>
               <textarea
-                value={clientRejectModal.reason}
-                onChange={(e) => setClientRejectModal((s) => ({ ...s, reason: e.target.value }))}
-                rows={3}
-                placeholder="e.g. Please verify the sending domain in your Brevo account first, or Sender ID was rejected by AT"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] text-sm focus:ring-2 focus:ring-indigo-500 resize-y"
+                value={feeWaiveModal.reason}
+                onChange={(e) => setFeeWaiveModal((s) => ({ ...s, reason: e.target.value }))}
+                rows={2}
+                placeholder="e.g. Internal test account"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] text-sm resize-y"
               />
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                The customer will see this reason in their dashboard.
-              </p>
             </div>
+
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setClientRejectModal({ open: false, sender: null, reason: '', loading: false })}>
+              <Button
+                variant="secondary"
+                onClick={() => setFeeWaiveModal({ open: false, sender: null, reason: '', loading: false })}
+              >
                 Cancel
               </Button>
               <Button
                 variant="danger"
-                onClick={submitClientReject}
-                loading={clientRejectModal.loading}
-                disabled={!clientRejectModal.reason.trim()}
+                onClick={submitFeeWaive}
+                loading={feeWaiveModal.loading}
               >
-                Reject
+                Waive fee
               </Button>
             </div>
           </div>
