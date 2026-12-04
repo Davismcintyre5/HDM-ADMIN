@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import {
   HiUsers,
   HiBookOpen,
-  HiVideoCamera,
   HiClipboardList,
   HiArrowRight,
   HiRefresh,
   HiChartBar,
   HiUserGroup,
   HiDocumentText,
+  HiVideoCamera,
 } from 'react-icons/hi';
 import Card from '../../components/tvetgrid/ui/Card';
 import Button from '../../components/tvetgrid/ui/Button';
@@ -18,13 +18,9 @@ import Spinner from '../../components/tvetgrid/ui/Spinner';
 import StatCard from '../../components/tvetgrid/ui/StatCard';
 import { useToast } from '../../context/tvetgrid/ToastContext';
 import { getUsers } from '../../services/tvetgrid/users';
-import { getCourses } from '../../services/tvetgrid/courses';
-import { getLessons } from '../../services/tvetgrid/lessons';
-import { getPapers } from '../../services/tvetgrid/papers';
-import { getMeetings } from '../../services/tvetgrid/meetings';
-import { getAttemptsAnalytics } from '../../services/tvetgrid/analytics';
+import { getDashboardStats } from '../../services/tvetgrid/dashboard';
 import { relativeTime } from '../../utils/tvetgrid/formatDate';
-import { statusVariant, statusLabel } from '../../utils/tvetgrid/constants';
+import { statusLabel } from '../../utils/tvetgrid/constants';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -32,40 +28,41 @@ export default function Dashboard() {
 
   const [stats, setStats] = useState({
     users: 0,
-    courses: 0,
-    lessons: 0,
     papers: 0,
+    notes: 0,
     meetingsLive: 0,
     meetingsTotal: 0,
+    payments30d: 0,
+    revenue30d: 0,
+    currency: 'KES',
   });
   const [recentUsers, setRecentUsers] = useState([]);
-  const [attempts30d, setAttempts30d] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [usersRes, coursesRes, lessonsRes, papersRes, meetingsRes, attemptsRes] =
-        await Promise.all([
-          getUsers({ limit: 5 }).catch(() => ({ data: [], meta: { total: 0 } })),
-          getCourses({ limit: 1 }).catch(() => ({ data: [], meta: { total: 0 } })),
-          getLessons({ limit: 1 }).catch(() => ({ data: [], meta: { total: 0 } })),
-          getPapers({ limit: 1 }).catch(() => ({ data: [], meta: { total: 0 } })),
-          getMeetings({ limit: 100 }).catch(() => ({ data: [], meta: { total: 0 } })),
-          getAttemptsAnalytics({}).catch(() => ({ last30Days: 0 })),
-        ]);
+      const [usersRes, dashboardRes] = await Promise.all([
+        getUsers({ limit: 5 }).catch(() => ({ data: [], meta: { total: 0 } })),
+        getDashboardStats().catch(() => null),
+      ]);
 
-      const meetings = meetingsRes?.data || [];
+      const dashboardPayload = dashboardRes?.data || dashboardRes;
+      const dashboardUsers = dashboardPayload?.users;
+      const dashboardContent = dashboardPayload?.content;
+      const community = dashboardPayload?.community;
+      const billing = dashboardPayload?.billing;
       setStats({
-        users: usersRes?.meta?.total ?? 0,
-        courses: coursesRes?.meta?.total ?? 0,
-        lessons: lessonsRes?.meta?.total ?? 0,
-        papers: papersRes?.meta?.total ?? 0,
-        meetingsLive: meetings.filter((m) => m.status === 'live').length,
-        meetingsTotal: meetingsRes?.meta?.total ?? meetings.length,
+        users: dashboardUsers?.total ?? usersRes?.meta?.total ?? 0,
+        papers: dashboardContent?.papers ?? 0,
+        notes: dashboardContent?.notes ?? 0,
+        meetingsLive: community?.meetingsLive ?? 0,
+        meetingsTotal: community?.meetings ?? 0,
+        payments30d: billing?.payments30d ?? 0,
+        revenue30d: billing?.revenue30d ?? 0,
+        currency: billing?.currency || 'KES',
       });
       setRecentUsers(usersRes?.data || []);
-      setAttempts30d(attemptsRes?.last30Days ?? 0);
     } catch (err) {
       toast.error(err.message || 'Failed to load dashboard');
     } finally {
@@ -91,7 +88,6 @@ export default function Dashboard() {
     { label: 'Lessons', path: '/tvetgrid/lessons', icon: HiVideoCamera, color: 'from-violet-500 to-purple-600' },
     { label: 'Notes', path: '/tvetgrid/notes', icon: HiDocumentText, color: 'from-amber-500 to-orange-600' },
     { label: 'Papers', path: '/tvetgrid/papers', icon: HiClipboardList, color: 'from-sky-500 to-cyan-600' },
-    { label: 'Meetings', path: '/tvetgrid/meetings', icon: HiUserGroup, color: 'from-rose-500 to-pink-600' },
     { label: 'Analytics', path: '/tvetgrid/analytics', icon: HiChartBar, color: 'from-teal-500 to-emerald-600' },
     { label: 'Backup', path: '/tvetgrid/backup', icon: HiRefresh, color: 'from-slate-500 to-gray-600' },
   ];
@@ -127,40 +123,40 @@ export default function Dashboard() {
           color="text-indigo-500"
         />
         <StatCard
-          label="Courses"
-          value={stats.courses}
-          hint="Active catalog"
+          label="Notes"
+          value={stats.notes}
+          hint="Published resources"
           icon={HiBookOpen}
           color="text-emerald-500"
-        />
-        <StatCard
-          label="Lessons"
-          value={stats.lessons}
-          hint="Across all courses"
-          icon={HiVideoCamera}
-          color="text-violet-500"
         />
         <StatCard
           label="Papers"
           value={stats.papers}
           hint="Exam papers"
-          icon={HiClipboardList}
+          icon={HiDocumentText}
+          color="text-violet-500"
+        />
+        <StatCard
+          label="Meetings"
+          value={stats.meetingsTotal}
+          hint={`${stats.meetingsLive} live now`}
+          icon={HiUserGroup}
           color="text-sky-500"
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <StatCard
-          label="Attempts (last 30 days)"
-          value={attempts30d.toLocaleString()}
-          hint="Practice questions answered"
+          label="Payments (last 30 days)"
+          value={stats.payments30d.toLocaleString()}
+          hint={`${stats.currency} ${stats.revenue30d.toLocaleString()} revenue`}
           icon={HiChartBar}
           color="text-teal-500"
         />
         <StatCard
-          label="Meetings"
+          label="Live meetings"
           value={stats.meetingsLive}
-          hint={`${stats.meetingsTotal} total · ${stats.meetingsLive} live now`}
+          hint={`${stats.meetingsTotal} total meetings`}
           icon={HiUserGroup}
           color={stats.meetingsLive > 0 ? 'text-red-500' : 'text-rose-500'}
         />
@@ -225,10 +221,10 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge variant="info">{statusLabel(u.role)}</Badge>
                   <Badge
-                    variant={u.isActive ? 'success' : 'danger'}
+                    variant={(u.active ?? u.isActive) ? 'success' : 'danger'}
                     dot
                   >
-                    {u.isActive ? 'Active' : 'Disabled'}
+                    {(u.active ?? u.isActive) ? 'Active' : 'Disabled'}
                   </Badge>
                   <span className="text-xs text-[var(--text-muted)]">
                     {relativeTime(u.createdAt)}

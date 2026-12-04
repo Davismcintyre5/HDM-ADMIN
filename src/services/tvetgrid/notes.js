@@ -27,11 +27,37 @@ export async function confirmUpload({ publicId, resourceType = 'auto' }) {
 }
 
 export async function createNote(data) {
+  if (data?.file instanceof File) {
+    const form = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (key !== 'file' && value !== undefined && value !== null) {
+        form.append(key, Array.isArray(value) ? value.join(',') : String(value));
+      }
+    });
+    form.append('file', data.file);
+    const res = await api.post('/notes', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  }
   const res = await api.post('/notes', data);
   return res.data;
 }
 
 export async function updateNote(id, data) {
+  if (data?.file instanceof File) {
+    const form = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (key !== 'file' && value !== undefined && value !== null) {
+        form.append(key, Array.isArray(value) ? value.join(',') : String(value));
+      }
+    });
+    form.append('file', data.file);
+    const res = await api.patch(`/notes/${id}`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  }
   const res = await api.patch(`/notes/${id}`, data);
   return res.data;
 }

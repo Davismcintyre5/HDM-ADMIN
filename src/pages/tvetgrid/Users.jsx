@@ -12,7 +12,12 @@ import { getUsers } from '../../services/tvetgrid/users';
 import { formatDate } from '../../utils/tvetgrid/formatDate';
 import { USER_ROLE_LIST, statusLabel } from '../../utils/tvetgrid/constants';
 
-const ROLE_OPTIONS = [{ value: '', label: 'All roles' }, ...USER_ROLE_LIST];
+const PLAN_OPTIONS = [
+  { value: '', label: 'All plans' },
+  { value: 'free', label: 'Free' },
+  { value: 'pro', label: 'Pro' },
+  { value: 'pro-annual', label: 'Pro Annual' },
+];
 
 export default function Users() {
   const navigate = useNavigate();
@@ -32,7 +37,7 @@ export default function Users() {
       page,
       limit: 20,
       q: search || undefined,
-      role: role || undefined,
+      plan: role || undefined,
     })
       .then((res) => {
         if (cancelled) return;
@@ -74,28 +79,18 @@ export default function Users() {
       ),
     },
     {
-      key: 'role',
-      label: 'Role',
+      key: 'plan',
+      label: 'Plan',
       render: (row) => (
-        <Badge
-          variant={
-            row.role === 'admin'
-              ? 'warning'
-              : row.role === 'teacher'
-              ? 'info'
-              : 'default'
-          }
-        >
-          {statusLabel(row.role)}
-        </Badge>
+        <Badge variant="info">{statusLabel(row.plan || 'free')}</Badge>
       ),
     },
     {
-      key: 'isActive',
+      key: 'active',
       label: 'Status',
       render: (row) => (
-        <Badge variant={row.isActive ? 'success' : 'danger'} dot>
-          {row.isActive ? 'Active' : 'Disabled'}
+        <Badge variant={(row.active ?? row.isActive) ? 'success' : 'danger'} dot>
+          {(row.active ?? row.isActive) ? 'Active' : 'Disabled'}
         </Badge>
       ),
     },
@@ -167,7 +162,7 @@ export default function Users() {
                 setRole(e.target.value);
                 setPage(1);
               }}
-              options={ROLE_OPTIONS}
+              options={PLAN_OPTIONS}
             />
           </div>
         </div>

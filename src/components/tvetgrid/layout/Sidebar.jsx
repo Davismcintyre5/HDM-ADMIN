@@ -7,7 +7,6 @@ import {
   HiVideoCamera,
   HiDocumentText,
   HiClipboardList,
-  HiUserGroup,
   HiChartBar,
   HiCog,
   HiDatabase,
@@ -17,6 +16,8 @@ import {
   HiChevronRight,
   HiX,
   HiHome,
+  HiCurrencyDollar,
+  HiClipboardCheck,
 } from 'react-icons/hi';
 
 const NAV = [
@@ -25,8 +26,12 @@ const NAV = [
   { to: '/tvetgrid/courses', icon: HiBookOpen, label: 'Courses' },
   { to: '/tvetgrid/notes', icon: HiDocumentText, label: 'Notes' },
   { to: '/tvetgrid/papers', icon: HiClipboardList, label: 'Papers' },
-  { to: '/tvetgrid/meetings', icon: HiUserGroup, label: 'Meetings' },
   { to: '/tvetgrid/analytics', icon: HiChartBar, label: 'Analytics' },
+  { to: '/tvetgrid/plans', icon: HiClipboardCheck, label: 'Plans' },
+  { to: '/tvetgrid/payments', icon: HiCurrencyDollar, label: 'Payments' },
+  { to: '/tvetgrid/payment-methods', icon: HiCurrencyDollar, label: 'Payment Methods' },
+  { to: '/tvetgrid/invoices', icon: HiDocumentText, label: 'Invoices' },
+  { to: '/tvetgrid/reports', icon: HiClipboardList, label: 'Reports' },
   { to: '/tvetgrid/settings', icon: HiCog, label: 'Settings' },
   { to: '/tvetgrid/health', icon: HiHeart, label: 'Health' },
   { to: '/tvetgrid/backup', icon: HiDatabase, label: 'Backup' },

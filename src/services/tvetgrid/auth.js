@@ -23,7 +23,7 @@ export async function me() {
 }
 
 export async function changePassword({ currentPassword, newPassword }) {
-  const res = await api.patch('/auth/password', {
+  const res = await api.post('/auth/change-password', {
     currentPassword,
     newPassword,
   });

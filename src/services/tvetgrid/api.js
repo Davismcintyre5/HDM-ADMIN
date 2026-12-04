@@ -3,6 +3,8 @@ import axios from 'axios';
 const ROOT = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const BASE_URL = import.meta.env.VITE_TVETGRID_API || `${ROOT}/api/admin`;
 
+export const API_ROOT = ROOT.replace(/\/$/, '');
+
 export const api = axios.create({
   baseURL: BASE_URL,
   timeout: 30000,
@@ -66,7 +68,10 @@ api.interceptors.response.use(
       status === 401 &&
       !original._retry &&
       !isAuthEndpoint &&
-      (code === 'TOKEN_EXPIRED' || !code);
+      (code === 'TOKEN_EXPIRED' ||
+        code === 'BAD_TOKEN' ||
+        code === 'NO_TOKEN' ||
+        !code);
 
     if (shouldRefresh) {
       original._retry = true;

@@ -27,11 +27,37 @@ export async function confirmUpload({ publicId, resourceType = 'raw' }) {
 }
 
 export async function createPaper(data) {
+  if (data?.file instanceof File) {
+    const form = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (key !== 'file' && value !== undefined && value !== null) {
+        form.append(key, Array.isArray(value) ? value.join(',') : String(value));
+      }
+    });
+    form.append('file', data.file);
+    const res = await api.post('/papers', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  }
   const res = await api.post('/papers', data);
   return res.data;
 }
 
 export async function updatePaper(id, data) {
+  if (data?.file instanceof File) {
+    const form = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (key !== 'file' && value !== undefined && value !== null) {
+        form.append(key, Array.isArray(value) ? value.join(',') : String(value));
+      }
+    });
+    form.append('file', data.file);
+    const res = await api.patch(`/papers/${id}`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  }
   const res = await api.patch(`/papers/${id}`, data);
   return res.data;
 }

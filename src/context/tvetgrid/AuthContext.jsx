@@ -108,6 +108,29 @@ export function AuthProvider({ children }) {
     });
   }, [refreshTokenFlow, clearSession]);
 
+  useEffect(() => {
+    if (!accessToken) return undefined;
+
+    let expiresAt = null;
+    try {
+      const payload = JSON.parse(
+        atob(accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+      );
+      expiresAt = payload.exp ? payload.exp * 1000 : null;
+    } catch {
+      expiresAt = null;
+    }
+
+    if (!expiresAt) return undefined;
+
+    const refreshIn = Math.max(0, expiresAt - Date.now() - 60_000);
+    const timer = window.setTimeout(() => {
+      refreshTokenFlow().catch(() => clearSession());
+    }, refreshIn);
+
+    return () => window.clearTimeout(timer);
+  }, [accessToken, refreshTokenFlow, clearSession]);
+
   const persistSession = useCallback((data) => {
     const access = data.accessToken || data.token;
     const refresh = data.refreshToken;

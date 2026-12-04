@@ -11,8 +11,6 @@ import Notes from '../../pages/tvetgrid/Notes';
 import NoteDetail from '../../pages/tvetgrid/NoteDetail';
 import Papers from '../../pages/tvetgrid/Papers';
 import PaperDetail from '../../pages/tvetgrid/PaperDetail';
-import Meetings from '../../pages/tvetgrid/Meetings';
-import MeetingDetail from '../../pages/tvetgrid/MeetingDetail';
 import Analytics from '../../pages/tvetgrid/Analytics';
 import Settings from '../../pages/tvetgrid/Settings';
 import HealthPage from '../../pages/tvetgrid/HealthPage';
@@ -22,6 +20,11 @@ import LegalDetail from '../../pages/tvetgrid/LegalDetail';
 import Profile from '../../pages/tvetgrid/Profile';
 import Forbidden from '../../pages/tvetgrid/Forbidden';
 import NotFound from '../../pages/tvetgrid/NotFound';
+import Plans from '../../pages/tvetgrid/Plans';
+import Payments from '../../pages/tvetgrid/Payments';
+import PaymentMethods from '../../pages/tvetgrid/PaymentMethods';
+import Reports from '../../pages/tvetgrid/Reports';
+import Invoices from '../../pages/tvetgrid/Invoices';
 
 const routes = (
   <>
@@ -43,10 +46,12 @@ const routes = (
     <Route path="papers" element={<Papers />} />
     <Route path="papers/:id" element={<PaperDetail />} />
 
-    <Route path="meetings" element={<Meetings />} />
-    <Route path="meetings/:id" element={<MeetingDetail />} />
-
     <Route path="analytics" element={<Analytics />} />
+    <Route path="plans" element={<Plans />} />
+    <Route path="payments" element={<Payments />} />
+    <Route path="payment-methods" element={<PaymentMethods />} />
+    <Route path="invoices" element={<Invoices />} />
+    <Route path="reports" element={<Reports />} />
     <Route path="settings" element={<Settings />} />
     <Route path="health" element={<HealthPage />} />
     <Route path="backup" element={<Backup />} />

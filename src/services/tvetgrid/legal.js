@@ -5,8 +5,8 @@ export async function getLegalDocs() {
   return res.data;
 }
 
-export async function getLegalDoc(slug) {
-  const res = await api.get(`/legal/${slug}`);
+export async function getLegalDoc(id) {
+  const res = await api.get(`/legal/${id}`);
   return res.data;
 }
 
@@ -20,8 +20,8 @@ export async function createLegalDoc(data) {
   return res.data;
 }
 
-export async function updateLegalDoc(slug, data) {
-  const res = await api.patch(`/legal/${slug}`, data);
+export async function updateLegalDoc(id, data) {
+  const res = await api.patch(`/legal/${id}`, data);
   return res.data;
 }
 

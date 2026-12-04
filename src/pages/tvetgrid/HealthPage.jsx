@@ -201,6 +201,54 @@ export default function HealthPage() {
     );
   }
 
+  if (!data.server && data.services) {
+    const healthy = ['ok', 'healthy', 'up'].includes(data.status);
+    return (
+      <div className="space-y-6">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+              System Health
+            </h1>
+            <Badge color={healthy ? 'green' : 'red'}>
+              {data.status || 'unknown'}
+            </Badge>
+          </div>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            {data.name || 'TVETGrid API'} · {data.env || 'unknown environment'}
+            {data.uptime != null && ` · uptime ${Math.round(data.uptime)}s`}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Object.entries(data.services).map(([name, status]) => {
+            const ok = ['up', 'healthy', 'connected'].includes(status);
+            const skipped = status === 'skip';
+            return (
+              <div
+                key={name}
+                className="bg-[var(--bg-primary)] rounded-xl border border-[var(--border-color)] p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="font-semibold text-[var(--text-primary)] capitalize">
+                    {name}
+                  </h2>
+                  <Badge color={ok ? 'green' : skipped ? 'gray' : 'red'}>
+                    {status || 'unknown'}
+                  </Badge>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {data.timestamp && (
+          <p className="text-xs text-[var(--text-muted)] text-center">
+            Server timestamp: {new Date(data.timestamp).toLocaleString()}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   const s = data.server || {};
   const cpu = s.cpu || {};
   const mem = s.memory || {};
@@ -209,9 +257,13 @@ export default function HealthPage() {
   const cloud = data.cloudinary || {};
   const lk = data.livekit || {};
   const bridge = data.hdmBridge || {};
-  const ai = data.hdmAi || {};
-  const queues = data.queues || { queues: [] };
-  const counts = data.data || {};
+  const ai = data.hdmai || data.hdmAi || {};
+  const assistant = data.hdmSmartAssistant || {};
+  const queues = data.queues || {
+    status: data.redis?.enabled ? 'up' : 'skip',
+    queues: [],
+  };
+  const counts = data.counts || data.data || {};
   const activity = data.activity || {};
   const overall = data.overall || { up: 0, total: 0 };
   const isHealthy = data.status === 'healthy';
@@ -391,6 +443,19 @@ export default function HealthPage() {
         <ServiceCard icon={HiSparkles} title="HDM AI" status={ai.status}>
           <Detail label="Model" value={ai.model} />
           <Detail label="API URL" value={ai.apiUrl} mono />
+        </ServiceCard>
+
+        <ServiceCard
+          icon={HiCog}
+          title="HDM Assistant"
+          status={assistant.status}
+        >
+          <Detail label="Base URL" value={assistant.baseUrl} mono />
+          <Detail label="Language" value={assistant.language} />
+          <Detail label="STT" value={assistant.sttEnabled ? 'Enabled' : 'Disabled'} />
+          <Detail label="STT Model" value={assistant.sttModel} />
+          <Detail label="TTS" value={assistant.ttsEnabled ? 'Enabled' : 'Disabled'} />
+          <Detail label="TTS Voice" value={assistant.ttsVoice} />
         </ServiceCard>
 
         <ServiceCard icon={HiInbox} title="Queues" status={queues.status}>
