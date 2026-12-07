@@ -31,6 +31,7 @@ const navItems = [
   { to: '/portfolio/contacts', icon: HiMail, label: 'Messages' },
   { to: '/portfolio/communications', icon: HiChat, label: 'Communications' },
   { to: '/portfolio/payment-requests', icon: HiCreditCard, label: 'Payment Requests' },
+  { to: '/portfolio/client-projects', icon: HiUsers, label: 'Client Projects' },
   { to: '/portfolio/smartgen-users', icon: HiUsers, label: 'SmartGen Users' },
   { to: '/portfolio/cloudinary', icon: HiCloud, label: 'Cloudinary' },
   { to: '/portfolio/mongodb', icon: HiServer, label: 'MongoDB' },

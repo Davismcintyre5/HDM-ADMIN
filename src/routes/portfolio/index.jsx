@@ -3,6 +3,7 @@ import Dashboard from '../../pages/portfolio/Dashboard';
 import Apps from '../../pages/portfolio/Apps';
 import Services from '../../pages/portfolio/Services';
 import Projects from '../../pages/portfolio/Projects';
+import ClientProjects from '../../pages/portfolio/ClientProjects';
 import Photos from '../../pages/portfolio/Photos';
 import Contacts from '../../pages/portfolio/Contacts';
 import Cloudinary from '../../pages/portfolio/Cloudinary';
@@ -22,6 +23,7 @@ const routes = (
     <Route path="apps" element={<Apps />} />
     <Route path="services" element={<Services />} />
     <Route path="projects" element={<Projects />} />
+    <Route path="client-projects" element={<ClientProjects />} />
     <Route path="photos" element={<Photos />} />
     <Route path="contacts" element={<Contacts />} />
     <Route path="communications" element={<Communications />} />

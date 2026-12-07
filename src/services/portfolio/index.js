@@ -4,6 +4,7 @@ export * from './dashboard';
 export * from './apps';
 export * from './services';
 export * from './projects';
+export * from './clientProjects';
 export * from './photos';
 export * from './contacts';
 export * from './backups';

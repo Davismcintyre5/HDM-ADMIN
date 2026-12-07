@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const ADMIN_BASE =
-  import.meta.env.VITE_PORTFOLIO_API || '/hdm/api/admin';
+  import.meta.env.VITE_PORTFOLIO_API || 'http://localhost:5000/hdm/api/admin';
 
 const ROOT = ADMIN_BASE.replace(/\/hdm\/api\/admin\/?$/, '');
 
