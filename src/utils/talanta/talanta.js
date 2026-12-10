@@ -1,4 +1,3 @@
-// src/utils/talanta/constants.js
 
 export const PAGE_LIMIT = 20;
 

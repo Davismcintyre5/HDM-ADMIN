@@ -1,4 +1,3 @@
-// src/components/talanta/layout/Header.jsx
 import { HiMenuAlt2, HiSun, HiMoon, HiLogout } from 'react-icons/hi';
 import { useThemeSidebar } from '../../../context/talanta/SidebarContext';
 import { useAuth } from '../../../context/talanta/AuthContext';

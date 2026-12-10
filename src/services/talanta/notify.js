@@ -1,4 +1,3 @@
-// src/services/talanta/notify.js
 import api from './api';
 
 export const getNotifyList = async ({ page = 1, limit = 20, confirmed, q } = {}) => {

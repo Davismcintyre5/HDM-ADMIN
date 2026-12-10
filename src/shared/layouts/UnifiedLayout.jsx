@@ -1,4 +1,3 @@
-// src/shared/layouts/UnifiedLayout.jsx
 import { Outlet } from 'react-router-dom'
 
 export default function UnifiedLayout() {

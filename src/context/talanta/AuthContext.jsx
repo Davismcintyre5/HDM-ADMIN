@@ -1,4 +1,3 @@
-// src/context/talanta/AuthContext.jsx
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { login as loginApi, me as meApi, setAuthToken, setupInterceptors } from '../../services/talanta';
 

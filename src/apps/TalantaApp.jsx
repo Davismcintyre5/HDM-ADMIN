@@ -1,4 +1,3 @@
-// src/apps/TalantaApp.jsx
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from '../context/talanta/ToastContext';
 import { AuthProvider } from '../context/talanta/AuthContext';

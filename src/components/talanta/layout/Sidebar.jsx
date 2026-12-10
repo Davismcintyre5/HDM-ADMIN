@@ -1,4 +1,3 @@
-// src/components/talanta/layout/Sidebar.jsx
 import { NavLink, Link } from 'react-router-dom';
 import { useThemeSidebar } from '../../../context/talanta/SidebarContext';
 import {

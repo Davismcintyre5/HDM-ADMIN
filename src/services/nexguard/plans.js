@@ -11,6 +11,11 @@ export async function createPlan(data) {
 }
 
 export async function updatePlan(id, data) {
+  const res = await api.put(`/plans/${id}`, data);
+  return res.data;
+}
+
+export async function togglePlan(id, data) {
   const res = await api.patch(`/plans/${id}`, data);
   return res.data;
 }

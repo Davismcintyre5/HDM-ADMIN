@@ -1,4 +1,3 @@
-// src/config/systems.js
 import {
   HiShoppingCart, HiShieldCheck, HiSparkles,
   HiBriefcase, HiGlobe,

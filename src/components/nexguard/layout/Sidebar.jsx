@@ -1,16 +1,15 @@
 import { NavLink, Link } from 'react-router-dom';
 import { useThemeSidebar } from '../../../context/nexguard/SidebarContext';
-import { HiHome, HiUsers, HiClock, HiCreditCard,HiHeart , HiTemplate, HiCube, HiShieldCheck, HiScale, HiDatabase, HiCog, HiChevronLeft, HiChevronRight, HiX } from 'react-icons/hi';
+import { HiHome, HiUsers, HiHeart, HiCube, HiShieldCheck, HiKey, HiCreditCard, HiScale, HiCog, HiChevronLeft, HiChevronRight, HiX } from 'react-icons/hi';
 
 const navItems = [
   { to: '/nexguard', icon: HiHome, label: 'Dashboard', end: true },
-  { to: '/nexguard/clients', icon: HiUsers, label: 'Clients' },
-  { to: '/nexguard/approvals', icon: HiClock, label: 'Approvals' },
+  { to: '/nexguard/clients', icon: HiUsers, label: 'Users' },
+  { to: '/nexguard/keys', icon: HiKey, label: 'API Keys' },
+  { to: '/nexguard/threats', icon: HiShieldCheck, label: 'Threats' },
   { to: '/nexguard/payments', icon: HiCreditCard, label: 'Payments' },
-  { to: '/nexguard/payment-methods', icon: HiTemplate, label: 'Payment Methods' },
   { to: '/nexguard/plans', icon: HiCube, label: 'Plans' },
   { to: '/nexguard/legal', icon: HiScale, label: 'Legal' },
-  { to: '/nexguard/backups', icon: HiDatabase, label: 'Backups' },
   { to: '/nexguard/health', icon: HiHeart, label: 'Health' },
   { to: '/nexguard/settings', icon: HiCog, label: 'Settings' },
 ];

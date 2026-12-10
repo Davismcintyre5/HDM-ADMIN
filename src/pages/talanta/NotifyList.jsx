@@ -1,4 +1,3 @@
-// src/pages/talanta/NotifyList.jsx
 import { useEffect, useState, useCallback } from 'react';
 import { HiRefresh } from 'react-icons/hi';
 import Card from '../../components/talanta/ui/Card';

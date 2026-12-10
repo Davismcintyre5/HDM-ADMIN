@@ -1,4 +1,3 @@
-// src/services/talanta/match.js
 import api from './api';
 
 export const getMatch = async () => {

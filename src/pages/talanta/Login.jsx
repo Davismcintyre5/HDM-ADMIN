@@ -1,4 +1,3 @@
-// src/pages/talanta/Login.jsx
 import { useState } from 'react';
 import { Navigate, useNavigate, Link, useLocation } from 'react-router-dom';
 import { HiArrowLeft } from 'react-icons/hi';

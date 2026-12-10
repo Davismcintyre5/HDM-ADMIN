@@ -1,227 +1,132 @@
-import { useState, useEffect } from 'react';
-import { getPayments, refundPayment } from '../../services/nexguard/payments';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getPayments, deletePayment } from '../../services/nexguard/payments';
 import Card from '../../components/nexguard/ui/Card';
 import Table from '../../components/nexguard/ui/Table';
 import SearchBar from '../../components/nexguard/ui/SearchBar';
 import Badge from '../../components/nexguard/ui/Badge';
 import Button from '../../components/nexguard/ui/Button';
-import Input from '../../components/nexguard/ui/Input';
-import Modal from '../../components/nexguard/ui/Modal';
-import Pagination from '../../components/nexguard/ui/Pagination';
+import Spinner from '../../components/nexguard/ui/Spinner';
 import { formatDate } from '../../utils/nexguard/formatDate';
-import { HiEye } from 'react-icons/hi';
 
-const FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'failed', label: 'Failed' },
-];
-const statusVariant = { completed: 'success', pending: 'warning', failed: 'danger' };
+function getStatusVariant(status) {
+  if (['paid', 'completed', 'succeeded'].includes(String(status).toLowerCase())) return 'success';
+  if (String(status).toLowerCase() === 'pending') return 'warning';
+  if (['failed', 'cancelled', 'canceled'].includes(String(status).toLowerCase())) return 'danger';
+  return 'default';
+}
 
 export default function Payments() {
   const [payments, setPayments] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [filter, setFilter] = useState('all');
-  const [viewModal, setViewModal] = useState({ open: false, payment: null });
-  const [refundModal, setRefundModal] = useState({ open: false, id: null });
-  const [refundForm, setRefundForm] = useState({ amount: 0, reason: '' });
-  const [actionLoading, setActionLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
-const fetchPayments = () => {
-  setLoading(true);
-  const params = { page, limit: 20 };
-  if (filter !== 'all') params.status = filter;
-  if (search) params.search = search;
-  getPayments(params)
-    .then(res => {
-      setPayments(Array.isArray(res.data) ? res.data : res.payments || []);
-      setPagination(res.meta || res.pagination || { page: 1, pages: 1 });
-    })
-    .catch(console.error)
-    .finally(() => setLoading(false));
-};
-
-  useEffect(() => { fetchPayments(); }, [page, filter, search]);
-
-  const handleRefund = async () => {
-    setActionLoading(true);
+  const fetchPayments = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      await refundPayment(refundModal.id, refundForm);
-      setRefundModal({ open: false, id: null });
-      setRefundForm({ amount: 0, reason: '' });
-      fetchPayments();
+      const response = await getPayments();
+      if (!Array.isArray(response)) throw new Error('Unexpected payments response');
+      setPayments(response);
     } catch (err) {
-      alert(err.message);
+      setError(err.response?.data?.message || err.message);
+    } finally {
+      setLoading(false);
     }
-    setActionLoading(false);
+  }, []);
+
+  useEffect(() => { fetchPayments(); }, [fetchPayments]);
+
+  const handleDelete = async payment => {
+    const description = payment.transaction_id || payment.id;
+    if (!window.confirm(`Permanently delete payment record ${description}? This does not reverse the provider transaction.`)) return;
+    setDeletingId(payment.id);
+    setError('');
+    try {
+      await deletePayment(payment.id);
+      setPayments(current => current.filter(item => item.id !== payment.id));
+    } catch (err) {
+      setError(err.response?.data?.error || err.response?.data?.message || err.message);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
-  const formatAmount = (row) => {
-    if (!row) return '—';
-    return `${row.currency || ''} ${Number(row.amount).toLocaleString()}`;
-  };
+  const filteredPayments = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return query
+      ? payments.filter(payment => [
+        payment.email,
+        payment.user_email,
+        payment.provider,
+        payment.transaction_id,
+        payment.status,
+      ].some(value => String(value || '').toLowerCase().includes(query)))
+      : payments;
+  }, [payments, search]);
 
   const columns = [
-    {
-      key: 'client',
-      label: 'Client',
-      render: row => row.user?.name || row.client?.name || '—',
-    },
+    { key: 'email', label: 'User', render: payment => payment.email || payment.user_email || '—' },
     {
       key: 'amount',
       label: 'Amount',
-      render: row => <span className="font-medium">{formatAmount(row)}</span>,
+      render: payment => `${payment.currency || ''} ${Number(payment.amount || 0).toLocaleString()}`.trim(),
     },
     {
-      key: 'method',
-      label: 'Method',
-      render: row => <Badge variant="info">{row.method || '—'}</Badge>,
+      key: 'provider',
+      label: 'Provider',
+      render: payment => <Badge variant="info">{payment.provider || '—'}</Badge>,
+    },
+    {
+      key: 'transaction_id',
+      label: 'Transaction ID',
+      render: payment => <span className="font-mono text-xs">{payment.transaction_id || '—'}</span>,
     },
     {
       key: 'status',
       label: 'Status',
-      render: row => <Badge variant={statusVariant[row.status] || 'default'}>{row.status}</Badge>,
+      render: payment => <Badge variant={getStatusVariant(payment.status)}>{payment.status || 'Unknown'}</Badge>,
     },
-    { key: 'createdAt', label: 'Date', render: row => formatDate(row.createdAt) },
+    { key: 'created_at', label: 'Created', render: payment => formatDate(payment.created_at || payment.createdAt) },
     {
       key: 'actions',
       label: 'Actions',
-      render: row => (
-        <div className="flex gap-1">
-          <Button size="sm" variant="secondary" onClick={() => setViewModal({ open: true, payment: row })}>
-            <HiEye className="w-4 h-4" />
-          </Button>
-          {row.status === 'completed' && (
-            <Button
-              size="sm"
-              variant="warning"
-              onClick={() => setRefundModal({ open: true, id: row._id || row.id })}
-            >
-              Refund
-            </Button>
-          )}
-        </div>
+      render: payment => (
+        <Button
+          size="sm"
+          variant="danger"
+          loading={deletingId === payment.id}
+          onClick={() => handleDelete(payment)}
+        >
+          Delete
+        </Button>
       ),
     },
   ];
 
+  if (loading && payments.length === 0) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
+
   return (
     <div>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+      <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">Payments</h1>
         <SearchBar value={search} onChange={setSearch} placeholder="Search payments..." />
       </div>
-      <div className="flex gap-2 mb-4 overflow-x-auto">
-        {FILTERS.map(f => (
-          <button
-            key={f.key}
-            onClick={() => {
-              setFilter(f.key);
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              filter === f.key
-                ? 'bg-cyan-600 text-white'
-                : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--sidebar-hover)]'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      {error && (
+        <div className="mb-4 flex items-center justify-between rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/30 dark:text-red-400">
+          <span>{error}</span>
+          <Button size="sm" variant="secondary" onClick={fetchPayments}>Retry</Button>
+        </div>
+      )}
       <Card>
         <Table
           columns={columns}
-          data={payments}
+          data={filteredPayments}
           loading={loading}
           emptyMessage="No payments found."
         />
-        <Pagination page={pagination.page} totalPages={pagination.pages} onPageChange={setPage} />
       </Card>
-
-      <Modal
-        open={viewModal.open}
-        onClose={() => setViewModal({ open: false, payment: null })}
-        title="Payment Details"
-        size="md"
-      >
-        {viewModal.payment && (
-          <div className="space-y-3 text-sm">
-            <div className="bg-[var(--bg-secondary)] rounded-lg p-4 space-y-2">
-              <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Client:</span>
-                <span className="text-[var(--text-primary)]">
-                  {viewModal.payment.user?.name || viewModal.payment.client?.name || '—'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Amount:</span>
-                <span className="text-[var(--text-primary)] font-bold">
-                  {formatAmount(viewModal.payment)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Method:</span>
-                <span className="text-[var(--text-primary)]">{viewModal.payment.method}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Status:</span>
-                <Badge variant={statusVariant[viewModal.payment.status]}>
-                  {viewModal.payment.status}
-                </Badge>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Date:</span>
-                <span className="text-[var(--text-primary)]">
-                  {formatDate(viewModal.payment.createdAt, 'full')}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      <Modal
-        open={refundModal.open}
-        onClose={() => {
-          setRefundModal({ open: false, id: null });
-          setRefundForm({ amount: 0, reason: '' });
-        }}
-        title="Refund Payment"
-        size="sm"
-      >
-        <div className="space-y-4">
-          <Input
-            label="Amount"
-            type="number"
-            value={refundForm.amount}
-            onChange={e => setRefundForm({ ...refundForm, amount: +e.target.value })}
-          />
-          <Input
-            label="Reason"
-            value={refundForm.reason}
-            onChange={e => setRefundForm({ ...refundForm, reason: e.target.value })}
-          />
-          <div className="flex justify-end gap-3">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setRefundModal({ open: false, id: null });
-                setRefundForm({ amount: 0, reason: '' });
-              }}
-            >
-              Cancel
-            </Button>
-            <Button variant="warning" onClick={handleRefund} loading={actionLoading}>
-              Refund
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

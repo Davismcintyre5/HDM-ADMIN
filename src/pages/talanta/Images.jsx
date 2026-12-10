@@ -1,4 +1,3 @@
-// src/pages/talanta/Images.jsx
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   HiPlus,

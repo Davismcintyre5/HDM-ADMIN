@@ -1,4 +1,3 @@
-// src/services/talanta/tickets.js
 import api from './api';
 
 export const getTickets = async ({ page = 1, limit = 20, status } = {}) => {

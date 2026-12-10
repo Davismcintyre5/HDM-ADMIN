@@ -1,4 +1,3 @@
-// src/utils/talanta/formatMoney.js
 
 const CURRENCY_SYMBOLS = { KES: 'KSh', USD: '$', EUR: '€', GBP: '£', TZS: 'TSh', UGX: 'USh' };
 

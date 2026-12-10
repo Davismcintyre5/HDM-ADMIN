@@ -159,7 +159,7 @@ export default function Senders() {
     open: false, sender: null, reason: '', loading: false,
   });
 
-  // ── NEW: fee settlement modals ────────────────────────────────────
+  // ── Fee settlement modals ─────────────────────────────────────────
   const [feePayModal, setFeePayModal] = useState({
     open: false, sender: null, reference: '', method: 'manual', loading: false,
   });
@@ -369,7 +369,7 @@ export default function Senders() {
     }
   };
 
-  // ── NEW: fee settlement handlers ──────────────────────────────────
+  // ── Fee settlement handlers ───────────────────────────────────────
   const openFeePay = (sender) => setFeePayModal({
     open: true, sender, reference: '', method: 'manual', loading: false,
   });
@@ -1162,7 +1162,7 @@ export default function Senders() {
         })()}
       </Modal>
 
-      {/* ═══ NEW: MARK FEE PAID MODAL ══════════════════════════════ */}
+      {/* ═══ MARK FEE PAID MODAL ═══════════════════════════════════ */}
       <Modal
         open={feePayModal.open}
         onClose={() => setFeePayModal({ open: false, sender: null, reference: '', method: 'manual', loading: false })}
@@ -1229,7 +1229,7 @@ export default function Senders() {
         )}
       </Modal>
 
-      {/* ═══ NEW: WAIVE FEE MODAL ══════════════════════════════════ */}
+      {/* ═══ WAIVE FEE MODAL ═══════════════════════════════════════ */}
       <Modal
         open={feeWaiveModal.open}
         onClose={() => setFeeWaiveModal({ open: false, sender: null, reason: '', loading: false })}

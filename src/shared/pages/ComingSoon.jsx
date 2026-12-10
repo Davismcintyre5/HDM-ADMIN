@@ -1,4 +1,3 @@
-// src/shared/pages/ComingSoon.jsx
 import { useLocation, useNavigate } from 'react-router-dom'
 import { HiArrowLeft, HiClock } from 'react-icons/hi'
 import { getSystem } from '../../config/systems'

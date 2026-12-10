@@ -1,4 +1,3 @@
-// src/services/talanta/payments.js
 import api from './api';
 
 export const getPayments = async ({ page = 1, limit = 20, method, status } = {}) => {

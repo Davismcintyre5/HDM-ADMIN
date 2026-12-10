@@ -1,4 +1,3 @@
-// src/services/talanta/index.js
 export { default as api, setAuthToken, getAuthToken, setupInterceptors } from './api';
 
 export * from './auth';

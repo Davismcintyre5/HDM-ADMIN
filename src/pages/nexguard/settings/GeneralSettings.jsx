@@ -3,121 +3,136 @@ import Input from '../../../components/nexguard/ui/Input';
 import Toggle from '../../../components/nexguard/ui/Toggle';
 import Button from '../../../components/nexguard/ui/Button';
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'KES', 'NGN', 'ZAR', 'GHS', 'TZS', 'UGX'];
-
-export default function GeneralSettings({ settings, setSettings, onSave, saving }) {
+export default function GeneralSettings({ tab, settings, setSettings, onSave, saving }) {
   const getVal = (key, fallback = '') => settings[key] ?? fallback;
 
   const handleSave = () => {
-    onSave({
-      appName: settings.appName,
-      logo: settings.logo,
-      favicon: settings.favicon,
-      supportEmail: settings.supportEmail,
-      supportPhone: settings.supportPhone,
-      currency: settings.currency,
-      rateLimitWindow: settings.rateLimitWindow,
-      rateLimitMax: settings.rateLimitMax,
-      maintenanceMode: settings.maintenanceMode,
-      maintenanceMessage: settings.maintenanceMessage,
-    });
+    if (tab === 'trial') onSave({ trial_length_days: Number(settings.trial_length_days ?? 14) });
+    else if (tab === 'billing') {
+      onSave({
+        stripe_enabled: settings.stripe_enabled ?? false,
+        mpesa_enabled: settings.mpesa_enabled ?? false,
+        default_currency: settings.default_currency ?? 'USD',
+        usd_to_kes: Number(settings.usd_to_kes ?? 130.07),
+      });
+    } else {
+      onSave({
+        app_name: settings.app_name ?? 'NexGuard',
+        tagline: settings.tagline ?? '',
+        support_email: settings.support_email ?? '',
+        support_phone: settings.support_phone ?? '',
+        contact_email: settings.contact_email ?? '',
+      });
+    }
   };
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <Card>
-        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Platform Identity</h2>
-        <div className="space-y-4">
+      {tab === 'system' && (
+        <>
+          <Card>
+            <h2 className="mb-4 font-semibold text-[var(--text-primary)]">App Identity</h2>
+            <div className="space-y-4">
+              <Input
+                label="App Name"
+                value={getVal('app_name', 'NexGuard')}
+                onChange={event => setSettings(previous => ({ ...previous, app_name: event.target.value }))}
+                required
+              />
+              <Input
+                label="Tagline"
+                value={getVal('tagline')}
+                onChange={event => setSettings(previous => ({ ...previous, tagline: event.target.value }))}
+              />
+            </div>
+          </Card>
+          <Card>
+            <h2 className="mb-4 font-semibold text-[var(--text-primary)]">Contact</h2>
+            <div className="space-y-4">
+              <Input
+                label="Support Email"
+                type="email"
+                value={getVal('support_email')}
+                onChange={event => setSettings(previous => ({ ...previous, support_email: event.target.value }))}
+              />
+              <Input
+                label="Support Phone"
+                value={getVal('support_phone')}
+                onChange={event => setSettings(previous => ({ ...previous, support_phone: event.target.value }))}
+              />
+              <Input
+                label="Contact Email"
+                type="email"
+                value={getVal('contact_email')}
+                onChange={event => setSettings(previous => ({ ...previous, contact_email: event.target.value }))}
+              />
+            </div>
+          </Card>
+        </>
+      )}
+      {tab === 'trial' && (
+        <Card>
+          <h2 className="mb-4 font-semibold text-[var(--text-primary)]">Free Trial</h2>
           <Input
-            label="App Name"
-            value={getVal('appName')}
-            onChange={e => setSettings(prev => ({ ...prev, appName: e.target.value }))}
-          />
-          <Input
-            label="Logo URL"
-            value={getVal('logo')}
-            onChange={e => setSettings(prev => ({ ...prev, logo: e.target.value }))}
-          />
-          <Input
-            label="Favicon URL"
-            value={getVal('favicon')}
-            onChange={e => setSettings(prev => ({ ...prev, favicon: e.target.value }))}
-          />
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Contact</h2>
-        <div className="space-y-4">
-          <Input
-            label="Support Email"
-            type="email"
-            value={getVal('supportEmail')}
-            onChange={e => setSettings(prev => ({ ...prev, supportEmail: e.target.value }))}
-          />
-          <Input
-            label="Support Phone"
-            value={getVal('supportPhone')}
-            onChange={e => setSettings(prev => ({ ...prev, supportPhone: e.target.value }))}
-          />
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Localization</h2>
-        <div>
-          <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Currency</label>
-          <select
-            value={getVal('currency', 'USD')}
-            onChange={e => setSettings(prev => ({ ...prev, currency: e.target.value }))}
-            className="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] text-sm text-[var(--text-primary)]"
-          >
-            {CURRENCIES.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Rate Limits</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <Input
-            label="Window (minutes)"
+            label="Trial Length (days)"
             type="number"
-            value={getVal('rateLimitWindow', '15')}
-            onChange={e => setSettings(prev => ({ ...prev, rateLimitWindow: e.target.value }))}
+            min="0"
+            step="1"
+            required
+            value={getVal('trial_length_days', 14)}
+            onChange={event => setSettings(previous => ({ ...previous, trial_length_days: Number(event.target.value) }))}
           />
-          <Input
-            label="Max Requests"
-            type="number"
-            value={getVal('rateLimitMax', '100')}
-            onChange={e => setSettings(prev => ({ ...prev, rateLimitMax: e.target.value }))}
-          />
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Maintenance Mode</h2>
-        <Toggle
-          label="Maintenance Mode"
-          checked={getVal('maintenanceMode') === true || getVal('maintenanceMode') === 'true'}
-          onChange={v => setSettings(prev => ({ ...prev, maintenanceMode: v }))}
-          description="Enable to take site offline for users"
-        />
-        {getVal('maintenanceMode') === true || getVal('maintenanceMode') === 'true' ? (
-          <div className="mt-3">
-            <Input
-              label="Maintenance Message"
-              value={getVal('maintenanceMessage')}
-              onChange={e => setSettings(prev => ({ ...prev, maintenanceMessage: e.target.value }))}
+        </Card>
+      )}
+      {tab === 'billing' && (
+        <Card>
+          <h2 className="mb-4 font-semibold text-[var(--text-primary)]">Payment Gateways</h2>
+          <div className="space-y-2">
+            <Toggle
+              label="Stripe"
+              description="Enable or disable card payments."
+              checked={getVal('stripe_enabled', false) === true}
+              onChange={value => setSettings(previous => ({ ...previous, stripe_enabled: value }))}
+            />
+            <Toggle
+              label="M-Pesa"
+              description="Enable or disable mobile money payments."
+              checked={getVal('mpesa_enabled', false) === true}
+              onChange={value => setSettings(previous => ({ ...previous, mpesa_enabled: value }))}
             />
           </div>
-        ) : null}
-      </Card>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-[var(--text-secondary)]">
+              Default currency
+              <select
+                className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--input-bg)] px-3 py-2 text-[var(--text-primary)]"
+                value={getVal('default_currency', 'USD')}
+                onChange={event => setSettings(previous => ({ ...previous, default_currency: event.target.value }))}
+              >
+                <option value="USD">USD — US Dollar</option>
+                <option value="KES">KES — Kenyan Shilling</option>
+              </select>
+            </label>
+            <Input
+              label="KES per USD"
+              type="number"
+              min="0.0001"
+              step="0.0001"
+              required
+              value={getVal('usd_to_kes', 130.07)}
+              onChange={event => setSettings(previous => ({ ...previous, usd_to_kes: event.target.value }))}
+            />
+          </div>
+          <p className="mt-3 text-xs text-[var(--text-secondary)]">
+            Plan prices are stored in USD. M-Pesa charges the converted amount rounded to the nearest whole KSh.
+          </p>
+        </Card>
+      )}
 
       <div className="flex justify-end">
-        <Button onClick={handleSave} loading={saving} size="lg">Save General</Button>
+        <Button onClick={handleSave} loading={saving} size="lg">
+          Save {tab === 'system' ? 'System' : tab === 'trial' ? 'Trial' : 'Billing'}
+        </Button>
       </div>
     </div>
   );

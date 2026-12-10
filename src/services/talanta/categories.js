@@ -1,4 +1,3 @@
-// src/services/talanta/categories.js
 import api from './api';
 
 export const getCategories = async () => {

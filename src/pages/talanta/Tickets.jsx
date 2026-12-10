@@ -1,4 +1,3 @@
-// src/pages/talanta/Tickets.jsx
 import { useEffect, useState, useCallback } from 'react';
 import { HiRefresh, HiCheck, HiX } from 'react-icons/hi';
 import Card from '../../components/talanta/ui/Card';

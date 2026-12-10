@@ -1,4 +1,3 @@
-// src/pages/talanta/NotFound.jsx
 import { Link } from 'react-router-dom';
 import { HiQuestionMarkCircle } from 'react-icons/hi';
 import Button from '../../components/talanta/ui/Button';

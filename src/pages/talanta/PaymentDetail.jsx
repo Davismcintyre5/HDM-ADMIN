@@ -1,4 +1,3 @@
-// src/pages/talanta/PaymentDetail.jsx
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { HiArrowLeft, HiCheckCircle, HiRefresh } from 'react-icons/hi';

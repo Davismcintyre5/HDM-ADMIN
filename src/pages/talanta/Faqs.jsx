@@ -1,4 +1,3 @@
-// src/pages/talanta/Faqs.jsx
 import { useEffect, useState, useCallback } from 'react';
 import { HiPlus, HiPencil, HiTrash, HiRefresh } from 'react-icons/hi';
 import Card from '../../components/talanta/ui/Card';

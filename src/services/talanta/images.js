@@ -1,4 +1,3 @@
-// src/services/talanta/images.js
 import api from './api';
 
 export const IMAGE_CATEGORIES = ['hero', 'stadium', 'hospitality', 'logo'];

@@ -1,4 +1,3 @@
-// src/services/talanta/settings.js
 import api from './api';
 
 export const getSettings = async () => {

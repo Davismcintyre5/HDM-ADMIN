@@ -1,4 +1,3 @@
-// src/utils/talanta/formatters.js
 
 export const initials = (name = '') => {
   if (!name) return '';

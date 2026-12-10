@@ -1,21 +1,11 @@
 import api from './api';
 
 export async function getOverview() {
-  const res = await api.get('/dashboard/overview');
+  const res = await api.get('/stats');
   return res.data;
 }
 
 export async function getStats() {
-  const res = await api.get('/dashboard/stats');
-  return res.data;
-}
-
-export async function getActiveAgents() {
-  const res = await api.get('/dashboard/active-agents');
-  return res.data;
-}
-
-export async function getThreatMap() {
-  const res = await api.get('/dashboard/threat-map');
+  const res = await api.get('/stats');
   return res.data;
 }

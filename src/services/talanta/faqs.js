@@ -1,4 +1,3 @@
-// src/services/talanta/faqs.js
 import api from './api';
 
 export const getFaqs = async () => {

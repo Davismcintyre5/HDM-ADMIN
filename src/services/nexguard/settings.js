@@ -6,6 +6,6 @@ export async function getSettings() {
 }
 
 export async function updateSettings(data) {
-  const res = await api.patch('/settings', data);
+  const res = await api.put('/settings', data);
   return res.data;
 }

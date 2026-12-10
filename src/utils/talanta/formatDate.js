@@ -1,4 +1,3 @@
-// src/utils/talanta/formatDate.js
 
 const pad = (n) => String(n).padStart(2, '0');
 

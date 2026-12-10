@@ -1,4 +1,3 @@
-// src/routes/talanta/index.jsx
 import { Route } from 'react-router-dom';
 import Dashboard from '../../pages/talanta/Dashboard';
 import Match from '../../pages/talanta/Match';

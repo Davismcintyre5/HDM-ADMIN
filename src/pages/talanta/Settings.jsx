@@ -1,4 +1,3 @@
-// src/pages/talanta/Settings.jsx
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { HiSave, HiRefresh } from 'react-icons/hi';
 import Card from '../../components/talanta/ui/Card';
