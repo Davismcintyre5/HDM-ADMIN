@@ -20,6 +20,7 @@ import {
   HiX,
   HiHome,
   HiChat,
+  HiStar,
 } from 'react-icons/hi';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
   { to: '/portfolio/projects', icon: HiClipboardList, label: 'Projects' },
   { to: '/portfolio/photos', icon: HiPhotograph, label: 'Photos' },
   { to: '/portfolio/contacts', icon: HiMail, label: 'Messages' },
+  { to: '/portfolio/reviews', icon: HiStar, label: 'Client Reviews' },
   { to: '/portfolio/communications', icon: HiChat, label: 'Communications' },
   { to: '/portfolio/payment-requests', icon: HiCreditCard, label: 'Payment Requests' },
   { to: '/portfolio/client-projects', icon: HiUsers, label: 'Client Projects' },

@@ -7,6 +7,7 @@ export * from './projects';
 export * from './clientProjects';
 export * from './photos';
 export * from './contacts';
+export * from './reviews';
 export * from './backups';
 export * from './company';
 export * from './settings';

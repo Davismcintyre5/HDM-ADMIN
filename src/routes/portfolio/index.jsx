@@ -15,6 +15,7 @@ import Health from '../../pages/portfolio/Health';
 import SmartGenUsers from '../../pages/portfolio/SmartGenUsers';
 import PaymentRequests from '../../pages/portfolio/PaymentRequests';
 import Communications from '../../pages/portfolio/Communications';
+import Reviews from '../../pages/portfolio/Reviews';
 
 const routes = (
   <>
@@ -26,6 +27,7 @@ const routes = (
     <Route path="client-projects" element={<ClientProjects />} />
     <Route path="photos" element={<Photos />} />
     <Route path="contacts" element={<Contacts />} />
+    <Route path="reviews" element={<Reviews />} />
     <Route path="communications" element={<Communications />} />
     <Route path="payment-requests" element={<PaymentRequests />} />
     <Route path="cloudinary" element={<Cloudinary />} />

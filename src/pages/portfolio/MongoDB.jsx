@@ -90,9 +90,7 @@ export default function MongoDB() {
     ])
       .then(([colRes, queryRes]) => {
         setColStats(colRes?.data || colRes || {});
-        setDocuments(
-          queryRes?.data?.documents || queryRes?.documents || []
-        );
+        setDocuments(queryRes?.data?.documents || queryRes?.documents || []);
       })
       .catch((err) => toast.error(err.message || 'Failed to load collection'))
       .finally(() => setLoading(false));
@@ -189,7 +187,7 @@ export default function MongoDB() {
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm text-[var(--text-secondary)]">Storage</p>
               <p className="text-xs text-[var(--text-muted)]">
-                {formatSize(stats.storage?.dataSize)} / 512 MB
+                {formatSize(stats.storage?.used)} / {stats.storage?.limitFormatted || '—'}
               </p>
             </div>
             <div className="w-full bg-[var(--bg-tertiary)] rounded-full h-3">
@@ -197,14 +195,16 @@ export default function MongoDB() {
                 className="bg-green-600 h-3 rounded-full transition-all"
                 style={{
                   width: `${Math.min(
-                    ((stats.storage?.dataSize || 0) / (512 * 1024 * 1024)) *
-                      100,
+                    stats.storage?.usedPercent || 0,
                     100
                   )}%`,
                 }}
               />
             </div>
             <div className="flex items-center justify-between mt-2">
+              <p className="text-xs text-[var(--text-muted)]">
+                Allocated data + indexes · {stats.storage?.databaseCount || 0} databases
+              </p>
               <p className="text-xs text-[var(--text-muted)]">
                 Tier:{' '}
                 <span className="font-medium text-[var(--text-primary)]">
@@ -218,6 +218,12 @@ export default function MongoDB() {
               )}
             </div>
           </Card>
+
+          {stats.unavailableDatabases?.length > 0 && (
+            <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+              Could not read statistics for: {stats.unavailableDatabases.join(', ')}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <Card>

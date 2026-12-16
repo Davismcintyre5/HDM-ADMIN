@@ -186,6 +186,8 @@ export default function Health() {
           status={redis?.status}
         >
           <Detail label="Enabled" value={redis?.enabled ? 'Yes' : 'No'} />
+          <Detail label="Host" value={redis?.host} mono />
+          <Detail label="URL" value={redis?.url} mono />
         </ServiceCard>
 
         <ServiceCard icon={HiMail} title="Email" status={email?.status}>
