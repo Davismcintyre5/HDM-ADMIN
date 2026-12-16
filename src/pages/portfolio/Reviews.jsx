@@ -3,6 +3,7 @@ import {
   getReviews,
   updateReview,
   uploadReviewImages,
+  deleteReview,
 } from '../../services/portfolio/reviews';
 import Card from '../../components/portfolio/ui/Card';
 import Badge from '../../components/portfolio/ui/Badge';
@@ -10,6 +11,7 @@ import Button from '../../components/portfolio/ui/Button';
 import Input from '../../components/portfolio/ui/Input';
 import Spinner from '../../components/portfolio/ui/Spinner';
 import Textarea from '../../components/portfolio/ui/Textarea';
+import ConfirmDialog from '../../components/portfolio/ui/ConfirmDialog';
 import { useToast } from '../../context/portfolio/ToastContext';
 import { formatDate, relativeTime } from '../../utils/portfolio/formatDate';
 import {
@@ -49,6 +51,8 @@ export default function Reviews() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [filter, setFilter] = useState('pending');
   const [selectedId, setSelectedId] = useState(null);
 
@@ -107,6 +111,23 @@ export default function Reviews() {
       toast.error(error.message || 'Failed to save review');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const removeReview = async () => {
+    if (!selected) return;
+    setDeleting(true);
+    try {
+      await deleteReview(selected._id);
+      const remaining = reviews.filter((item) => item._id !== selected._id);
+      setReviews(remaining);
+      setSelectedId(remaining[0]?._id || null);
+      setDeleteConfirmOpen(false);
+      toast.success('Review deleted');
+    } catch (error) {
+      toast.error(error.message || 'Failed to delete review');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -315,6 +336,13 @@ export default function Reviews() {
                     Unpublish
                   </Button>
                 )}
+                <Button
+                  variant="danger"
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  disabled={saving || uploading || deleting}
+                >
+                  Delete review
+                </Button>
               </div>
             </div>
           ) : (
@@ -327,6 +355,16 @@ export default function Reviews() {
           )}
         </Card>
       </div>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={removeReview}
+        title="Delete review"
+        message={`Permanently delete ${selected?.name || 'this review'} and its uploaded images? This cannot be undone.`}
+        confirmLabel="Delete review"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 }

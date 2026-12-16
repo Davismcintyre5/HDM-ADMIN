@@ -16,3 +16,8 @@ export async function uploadReviewImages(id, formData) {
   });
   return res.data;
 }
+
+export async function deleteReview(id) {
+  const res = await api.delete(`/reviews/${id}`);
+  return res.data;
+}
