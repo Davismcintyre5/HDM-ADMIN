@@ -5,6 +5,11 @@ export async function getReviews(params) {
   return res.data;
 }
 
+export async function sendCompletionEmail(data) {
+  const res = await api.post('/reviews/completion-email', data);
+  return res.data;
+}
+
 export async function updateReview(id, data) {
   const res = await api.put(`/reviews/${id}`, data);
   return res.data;

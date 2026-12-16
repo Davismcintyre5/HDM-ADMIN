@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getReviews,
+  sendCompletionEmail,
   updateReview,
   uploadReviewImages,
   deleteReview,
@@ -12,11 +13,13 @@ import Input from '../../components/portfolio/ui/Input';
 import Spinner from '../../components/portfolio/ui/Spinner';
 import Textarea from '../../components/portfolio/ui/Textarea';
 import ConfirmDialog from '../../components/portfolio/ui/ConfirmDialog';
+import Modal from '../../components/portfolio/ui/Modal';
 import { useToast } from '../../context/portfolio/ToastContext';
 import { formatDate, relativeTime } from '../../utils/portfolio/formatDate';
 import {
   HiCheckCircle,
   HiExternalLink,
+  HiMail,
   HiPhotograph,
   HiStar,
 } from 'react-icons/hi';
@@ -42,6 +45,7 @@ const reviewToForm = (review) => ({
 });
 
 const responseReview = (response) => response?.data || response;
+const initialCompletionForm = { name: '', email: '', projectName: '', message: '' };
 
 export default function Reviews() {
   const toast = useToast();
@@ -53,6 +57,9 @@ export default function Reviews() {
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [completionEmailOpen, setCompletionEmailOpen] = useState(false);
+  const [completionForm, setCompletionForm] = useState(initialCompletionForm);
+  const [sendingCompletionEmail, setSendingCompletionEmail] = useState(false);
   const [filter, setFilter] = useState('pending');
   const [selectedId, setSelectedId] = useState(null);
 
@@ -89,6 +96,30 @@ export default function Reviews() {
   const pendingCount = reviews.filter((item) => item.status === 'pending').length;
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const setCompletionField = (field) => (event) => {
+    setCompletionForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const sendCompletionMessage = async (event) => {
+    event.preventDefault();
+    setSendingCompletionEmail(true);
+    try {
+      const response = await sendCompletionEmail(completionForm);
+      const result = response?.data || response;
+      if (result?.queued) {
+        toast.warning('Email could not be sent immediately and has been queued for retry');
+      } else {
+        toast.success(`Completion email sent to ${completionForm.email}`);
+      }
+      setCompletionEmailOpen(false);
+      setCompletionForm(initialCompletionForm);
+    } catch (error) {
+      toast.error(error.message || 'Failed to send completion email');
+    } finally {
+      setSendingCompletionEmail(false);
+    }
   };
 
   const saveReview = async (status = selected?.status) => {
@@ -163,12 +194,21 @@ export default function Reviews() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">Client Reviews</h1>
-        <p className="text-sm text-[var(--text-muted)] mt-1">
-          Review submissions, add project details and images, then publish approved reviews.
-          {pendingCount > 0 && ` ${pendingCount} pending approval.`}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Client Reviews</h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            Review submissions, add project details and images, then publish approved reviews.
+            {pendingCount > 0 && ` ${pendingCount} pending approval.`}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          icon={<HiMail className="w-4 h-4" />}
+          onClick={() => setCompletionEmailOpen(true)}
+        >
+          Send completion email
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -365,6 +405,58 @@ export default function Reviews() {
         variant="danger"
         loading={deleting}
       />
+      <Modal
+        open={completionEmailOpen}
+        onClose={() => setCompletionEmailOpen(false)}
+        title="Send project completion email"
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCompletionEmailOpen(false)} disabled={sendingCompletionEmail}>
+              Cancel
+            </Button>
+            <Button type="submit" form="completion-email-form" loading={sendingCompletionEmail}>
+              Send email
+            </Button>
+          </>
+        }
+      >
+        <form id="completion-email-form" onSubmit={sendCompletionMessage} className="space-y-4">
+          <p className="text-sm text-[var(--text-muted)]">
+            Send a project completion note with a link to the client review form. The message is optional.
+          </p>
+          <Input
+            label="Client name"
+            value={completionForm.name}
+            onChange={setCompletionField('name')}
+            maxLength={120}
+            required
+          />
+          <Input
+            label="Client email"
+            type="email"
+            value={completionForm.email}
+            onChange={setCompletionField('email')}
+            maxLength={254}
+            required
+          />
+          <Input
+            label="Project name"
+            value={completionForm.projectName}
+            onChange={setCompletionField('projectName')}
+            maxLength={160}
+            required
+          />
+          <Textarea
+            label="Personal message (optional)"
+            rows={4}
+            value={completionForm.message}
+            onChange={setCompletionField('message')}
+            maxLength={2000}
+            hint="Leave blank to use the standard completion message."
+          />
+        </form>
+      </Modal>
     </div>
   );
 }
