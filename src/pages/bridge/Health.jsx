@@ -12,6 +12,7 @@ import {
   HiArchive,
   HiGlobe,
   HiCash,
+  HiShieldCheck,
 } from 'react-icons/hi';
 import { SiStripe, SiPaypal } from 'react-icons/si';
 import Card from '../../components/bridge/ui/Card';
@@ -159,6 +160,12 @@ export default function Health() {
           <Detail label="Enabled" value={data.redis?.enabled ? 'Yes' : 'No'} />
           <Detail label="Host" value={data.redis?.host} />
           <Detail label="Latency" value={data.redis?.latencyMs != null ? `${data.redis.latencyMs} ms` : undefined} />
+        </ServiceCard>
+
+        <ServiceCard icon={HiShieldCheck} title="NexGuard" status={data.nexguard?.status}>
+          <Detail label="Base URL" value={data.nexguard?.baseUrl} />
+          <Detail label="Allowed" value={Number(data.nexguard?.allowed ?? 0).toLocaleString()} />
+          <Detail label="Blocked" value={Number(data.nexguard?.blocked ?? 0).toLocaleString()} />
         </ServiceCard>
 
         <ServiceCard icon={HiCollection} title="Queues" status={data.queues?.status}>

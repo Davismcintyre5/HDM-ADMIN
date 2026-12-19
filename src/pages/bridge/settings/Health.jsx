@@ -37,6 +37,29 @@ export default function HealthSettings() {
             <p className="text-xl font-bold text-green-600">{services.filter(s => health[s.key] === 'connected').length}/{services.length}</p>
           </div>
         </div>
+        {health.nexguard && (
+          <div className="flex items-center justify-between p-3 mb-3 bg-[var(--bg-secondary)] rounded-lg">
+            <span className="flex items-center gap-2">
+              <span>🛡️</span>
+              <span className="font-medium">NexGuard</span>
+            </span>
+            <Badge variant={health.nexguard.status === 'enabled' ? 'success' : 'warning'}>
+              {health.nexguard.status === 'enabled' ? 'Enabled' : 'Disabled'}
+            </Badge>
+          </div>
+        )}
+        {health.nexguard && (
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="bg-[var(--bg-secondary)] rounded-lg p-3 text-center">
+              <p className="text-sm text-[var(--text-muted)]">Allowed</p>
+              <p className="text-xl font-bold text-green-600">{Number(health.nexguard.allowed || 0).toLocaleString()}</p>
+            </div>
+            <div className="bg-[var(--bg-secondary)] rounded-lg p-3 text-center">
+              <p className="text-sm text-[var(--text-muted)]">Blocked</p>
+              <p className="text-xl font-bold text-red-600">{Number(health.nexguard.blocked || 0).toLocaleString()}</p>
+            </div>
+          </div>
+        )}
         <div className="space-y-3">
           {services.map(s => (
             <div key={s.key} className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-lg">
